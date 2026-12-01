@@ -1,0 +1,6 @@
+[
+  {"id":"key-1","key":"sk-REPLACE_ME_KEY_1","group":"org-1","enabled":true},
+  {"id":"key-2","key":"sk-REPLACE_ME_KEY_2","group":"org-2","enabled":true},
+  {"id":"key-3","key":"sk-REPLACE_ME_KEY_3","group":"org-3","enabled":true},
+  {"id":"key-4","key":"sk-REPLACE_ME_KEY_4","group":"org-4","enabled":true}
+]

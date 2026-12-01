@@ -1,0 +1,21 @@
+{
+  "headers": [
+    {
+      "source": "/*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ],
+  "cloudFunctions": {
+    "maxDuration": 120,
+    "regions": {
+      "overseas": [
+        "ap-singapore"
+      ]
+    }
+  }
+}

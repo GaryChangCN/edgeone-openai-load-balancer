@@ -1,0 +1,82 @@
+name: Test and deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:check
+
+  deploy:
+    name: Deploy production
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'GaryChangCN/tiyanyouhua-share-openai-proxy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://tiyanyouhua-share-openai-proxy.3333189.xyz
+    concurrency:
+      group: edgeone-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Check deployment configuration
+        id: config
+        run: node scripts/check-secrets.mjs
+        env:
+          OPENAI_API_KEYS_JSON: ${{ secrets.OPENAI_API_KEYS_JSON }}
+          PROXY_TOKEN: ${{ secrets.PROXY_TOKEN }}
+          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+      - name: Install build dependencies
+        if: steps.config.outputs.ready == 'true'
+        run: npm ci
+      - name: Install pinned deployment CLI
+        if: steps.config.outputs.ready == 'true'
+        run: npm install --prefix "$RUNNER_TEMP/edgeone-cli" --registry=https://registry.npmjs.org --no-audit --no-fund edgeone@1.7.7
+      - name: Build server configuration
+        if: steps.config.outputs.ready == 'true'
+        run: npm run build
+        env:
+          OPENAI_API_KEYS_JSON: ${{ secrets.OPENAI_API_KEYS_JSON }}
+          PROXY_TOKEN: ${{ secrets.PROXY_TOKEN }}
+      - name: Deploy to existing EdgeOne project
+        if: steps.config.outputs.ready == 'true'
+        run: npm run deploy
+        env:
+          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+          EDGEONE_CLI_PATH: ${{ runner.temp }}/edgeone-cli/node_modules/.bin/edgeone
+      - name: Verify production revision and authentication
+        if: steps.config.outputs.ready == 'true'
+        run: npm run smoke
+        env:
+          PROXY_TOKEN: ${{ secrets.PROXY_TOKEN }}
+      - name: Remove server build containing credentials
+        if: always()
+        run: rm -rf build-global-quota
