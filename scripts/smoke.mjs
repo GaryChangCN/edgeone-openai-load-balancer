@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-const base = 'https://tiyanyouhua-share-openai-proxy.3333189.xyz';
+import { readDeploymentConfig } from '../deployment-config.mjs';
+const { origin: base } = readDeploymentConfig();
 const revision = process.env.GITHUB_SHA;
 const token = process.env.PROXY_TOKEN;
 if (!revision || !token) throw new Error('GITHUB_SHA and PROXY_TOKEN are required.');

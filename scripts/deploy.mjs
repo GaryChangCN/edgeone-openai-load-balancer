@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { readDeploymentConfig } from '../deployment-config.mjs';
+const { project } = readDeploymentConfig();
 const token = process.env.EDGEONE_API_TOKEN;
 if (!token) throw new Error('Missing EDGEONE_API_TOKEN.');
 const directory = resolve('build-global-quota');
@@ -11,6 +13,6 @@ const env = {...process.env};
 delete env.OPENAI_API_KEYS_JSON;
 delete env.PROXY_TOKEN;
 delete env.EDGEONE_API_TOKEN;
-const child = spawn(cli, ['makers','deploy',directory,'-n','tiyanyouhua-share-openai-proxy','-t',token,'-e','production','--skip-ai-gateway-sync'], {env,stdio:'inherit'});
+const child = spawn(cli, ['makers','deploy',directory,'-n',project,'-t',token,'-e','production','--skip-ai-gateway-sync'], {env,stdio:'inherit'});
 child.on('error', () => { console.error('Unable to start the pinned EdgeOne CLI.'); process.exitCode=1; });
 child.on('exit', code => { process.exitCode = code === 0 ? 0 : 1; });
