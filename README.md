@@ -1,6 +1,6 @@
-# EdgeOne OpenAI Proxy
+# EdgeOne OpenAI Load Balancer
 
-可复用的 EdgeOne OpenAI HTTP/SSE 代理，支持多 Key 分流、额度隔离和自动部署。GitHub 保存源码并执行测试与构建，EdgeOne 承载代理流量，DNS 可由你选择的服务商管理。
+基于 EdgeOne 的 OpenAI API 负载均衡代理，支持多 Key 分流、额度耗尽自动切换、全局额度隔离和自动部署。GitHub 保存源码并执行测试与构建，EdgeOne 承载代理流量，DNS 可由你选择的服务商管理。
 
 客户端 Base URL：`<PROXY_ORIGIN>/v1`。项目名和域名全部通过 GitHub Environment Variables 配置。
 
