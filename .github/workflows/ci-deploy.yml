@@ -30,12 +30,15 @@ jobs:
   deploy:
     name: Deploy production
     needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'GaryChangCN/tiyanyouhua-share-openai-proxy'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
       name: production
-      url: https://tiyanyouhua-share-openai-proxy.3333189.xyz
+      url: ${{ vars.PROXY_ORIGIN }}
+    env:
+      EDGEONE_PROJECT_NAME: ${{ vars.EDGEONE_PROJECT_NAME }}
+      PROXY_ORIGIN: ${{ vars.PROXY_ORIGIN }}
     concurrency:
       group: edgeone-production
       cancel-in-progress: false

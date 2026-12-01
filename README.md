@@ -1,10 +1,21 @@
-# 体验优化共享 OpenAI 代理
+# EdgeOne OpenAI Proxy
 
-EdgeOne 新加坡云函数上的 OpenAI HTTP/SSE 代理。GitHub 保存源码并执行测试与构建，EdgeOne 承载代理流量，Cloudflare 只管理 DNS。
+可复用的 EdgeOne OpenAI HTTP/SSE 代理，支持多 Key 分流、额度隔离和自动部署。GitHub 保存源码并执行测试与构建，EdgeOne 承载代理流量，DNS 可由你选择的服务商管理。
 
-Base URL：`https://tiyanyouhua-share-openai-proxy.3333189.xyz/v1`
+客户端 Base URL：`<PROXY_ORIGIN>/v1`。项目名和域名全部通过 GitHub Environment Variables 配置。
 
-## 首次填写 Secrets
+## 首次配置
+
+先创建 EdgeOne Makers 的「直接上传」项目，配置访问域名和 HTTPS。已有项目可直接沿用。该代理使用 EdgeOne Blob `openai-quota-state` 保存共享额度状态，部署账号必须能访问该项目和 Blob 服务。
+
+创建 GitHub `production` Environment，并在 **Environment variables** 中配置：
+
+| 名称 | 示例值 |
+| --- | --- |
+| `EDGEONE_PROJECT_NAME` | `my-openai-proxy`，EdgeOne 项目名称 |
+| `PROXY_ORIGIN` | `https://proxy.example.com`，用于部署检查的 HTTPS 域名，不带 `/v1` |
+
+这两个值不是密钥。修改项目名不会自动迁移原项目的域名、HTTPS 或 Blob 状态；使用新项目时需先配置这些资源。
 
 进入仓库 **Settings → Environments → production → Environment secrets**，创建以下三个 Secret。密钥请放在 Secrets 中，不要放在 Variables、源码、Issue 或 PR 中。
 
@@ -34,10 +45,10 @@ Base URL：`https://tiyanyouhua-share-openai-proxy.3333189.xyz/v1`
 ## 自动部署
 
 1. 提交 PR：使用假 Key 执行测试和构建，不读取生产 Secrets。
-2. 合并至 `main`：测试通过后，生产任务读取 `production` Secrets，构建并通过固定版本 EdgeOne CLI 上传到现有项目 `tiyanyouhua-share-openai-proxy`。
+2. 合并至 `main`：测试通过后，生产任务读取 `production` Secrets，构建并通过固定版本 EdgeOne CLI 上传到`EDGEONE_PROJECT_NAME` 指定的项目。
 3. 部署后检查正式域名的提交版本、配置和鉴权；健康检查不调用 OpenAI，不消耗上游额度。
 
-支持 `workflow_dispatch` 手动发布。缺少 Secrets 时，测试照常执行，发布步骤跳过并提示缺少的 Secret 名称；不会用空配置覆盖线上服务。已填但格式错误时，发布失败并提示检查配置，不打印密钥。
+支持 `workflow_dispatch` 手动发布。缺少 Secrets 或 Variables 时，测试照常执行，发布步骤跳过并提示缺少的配置名称；不会用空配置覆盖线上服务。已填但格式错误时，发布失败并提示检查配置，不打印密钥。
 
 生产环境只允许 `main` 部署。不要把生产 Secrets 授权给未审核的 PR 代码，也不要使用 `pull_request_target` 执行外部 PR 中的脚本。Action 固定到提交 SHA，CLI 固定为 `edgeone@1.7.7`。
 
@@ -69,7 +80,7 @@ npm run build:check
 
 支持 `models`、`chat/completions`、`responses`、`embeddings`、`moderations`、`audio/speech`。Responses 强制 `store:false`；不支持依赖项目归属的有状态资源、`previous_response_id`、`conversation`、后台请求或 WebSocket。
 
-云函数保持新加坡区域、最长 120 秒。DNS、HTTPS 和 Blob 继续沿用现有 EdgeOne 项目。构建保留字面的 `export default async function onRequest`，兼容平台函数入口识别。
+云函数保持新加坡区域、最长 120 秒。DNS、HTTPS 和 Blob 使用目标 EdgeOne 项目的配置。构建保留字面的 `export default async function onRequest`，兼容平台函数入口识别。
 
 ## 官方文档
 
